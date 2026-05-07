@@ -1,16 +1,17 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.schedule_router import router as schedule_router
+from api.auth_router import router as auth_router
+from api.user_router import router as user_router
+from core.middleware import AuditLogMiddleware
 
 app = FastAPI(
-    title="Cron Job Email Scheduler",
+    title="User RBAC & JWT Auth API",
     description=(
-        "A REST API to create and manage scheduled email notifications. "
-        "Schedules are defined using standard cron expressions and executed "
-        "automatically via Celery Beat + Celery Worker."
+        "Role-based access control with JWT bearer tokens, OTP email verification, "
+        "bcrypt password hashing, and full audit logging."
     ),
-    version="1.0.0",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -21,7 +22,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(schedule_router, prefix="/api/schedules", tags=["Schedules"])
+app.add_middleware(AuditLogMiddleware)
+
+app.include_router(auth_router, prefix="/api/auth", tags=["Auth"])
+app.include_router(user_router, prefix="/api/users", tags=["Users"])
 
 
 @app.get("/health", tags=["Health"])
